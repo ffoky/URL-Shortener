@@ -1,0 +1,286 @@
+openapi: 3.0.3
+info:
+  title: URLShortener API
+  description: API для сокращения ссылок и получения аналитики
+  version: 1.0.0
+
+paths:
+  /shorten:
+    post:
+      operationId: createLink
+      summary: Создать сокращённую ссылку
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLinkRequest'
+      responses:
+        '201':
+          description: Ссылка создана
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkResponse'
+        '400':
+          description: Некорректные параметры запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Короткий код уже занят
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /s/{short_code}:
+    get:
+      operationId: redirectLink
+      summary: Перейти по короткой ссылке
+      parameters:
+        - $ref: '#/components/parameters/ShortCode'
+      responses:
+        '301':
+          description: Редирект на оригинальный URL
+          headers:
+            Location:
+              schema:
+                type: string
+        '404':
+          description: Ссылка не найдена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '410':
+          description: Ссылка истекла
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /analytics/{short_code}:
+    get:
+      operationId: getAnalytics
+      summary: Получить аналитику по ссылке
+      parameters:
+        - $ref: '#/components/parameters/ShortCode'
+      responses:
+        '200':
+          description: Аналитика по ссылке
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsResponse'
+        '404':
+          description: Ссылка не найдена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /links/{short_code}:
+    delete:
+      operationId: deleteLink
+      summary: Удалить сокращённую ссылку
+      parameters:
+        - $ref: '#/components/parameters/ShortCode'
+      responses:
+        '204':
+          description: Ссылка удалена
+        '404':
+          description: Ссылка не найдена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  parameters:
+    ShortCode:
+      name: short_code
+      in: path
+      required: true
+      schema:
+        type: string
+        example: "abc1234"
+
+  schemas:
+    CreateLinkRequest:
+      type: object
+      required:
+        - original_url
+      properties:
+        original_url:
+          type: string
+          format: uri
+          example: "https://example.com/some/long/url"
+        custom_code:
+          type: string
+          minLength: 3
+          maxLength: 32
+          pattern: '^[a-zA-Z0-9_-]+$'
+          example: "my-link"
+          nullable: true
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+          example: "2027-01-01T00:00:00Z"
+
+    LinkResponse:
+      type: object
+      required:
+        - id
+        - short_code
+        - original_url
+        - is_custom
+        - created_at
+      properties:
+        id:
+          type: integer
+          format: int64
+        short_code:
+          type: string
+          example: "abc1234"
+        original_url:
+          type: string
+          format: uri
+        is_custom:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+
+    AnalyticsResponse:
+      type: object
+      required:
+        - link
+        - total_clicks
+        - by_day
+        - by_month
+        - by_user_agent
+        - recent_clicks
+      properties:
+        link:
+          $ref: '#/components/schemas/LinkResponse'
+        total_clicks:
+          type: integer
+          format: int64
+        by_day:
+          type: array
+          items:
+            $ref: '#/components/schemas/DayStats'
+        by_month:
+          type: array
+          items:
+            $ref: '#/components/schemas/MonthStats'
+        by_user_agent:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserAgentStats'
+        recent_clicks:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClickResponse'
+
+    DayStats:
+      type: object
+      required:
+        - date
+        - clicks
+      properties:
+        date:
+          type: string
+          format: date-time
+        clicks:
+          type: integer
+          format: int64
+
+    MonthStats:
+      type: object
+      required:
+        - year
+        - month
+        - clicks
+      properties:
+        year:
+          type: integer
+        month:
+          type: integer
+        clicks:
+          type: integer
+          format: int64
+
+    UserAgentStats:
+      type: object
+      required:
+        - user_agent
+        - clicks
+      properties:
+        user_agent:
+          type: string
+        clicks:
+          type: integer
+          format: int64
+
+    ClickResponse:
+      type: object
+      required:
+        - id
+        - user_agent
+        - ip_address
+        - clicked_at
+      properties:
+        id:
+          type: integer
+          format: int64
+        user_agent:
+          type: string
+        ip_address:
+          type: string
+        source:
+          type: string
+          nullable: true
+        clicked_at:
+          type: string
+          format: date-time
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          example: "link not found"

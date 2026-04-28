@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>URLShortener</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="screen">
+    <header>
+        <div class="logo">short<span>.</span>ly</div>
+        <nav>
+            <button class="nav-btn active" onclick="switchTab('create', this)">Создать</button>
+            <button class="nav-btn" onclick="switchTab('links', this)">Ссылки</button>
+            <button class="nav-btn" onclick="switchTab('analytics', this)">Аналитика</button>
+        </nav>
+    </header>
+
+    <div id="tab-create" class="tab active">
+        <div class="card">
+            <h2>Сократить ссылку</h2>
+            <div class="form-group">
+                <label>URL</label>
+                <input type="url" id="original-url" placeholder="https://example.com/long/url">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Кастомный код</label>
+                    <input type="text" id="custom-code" placeholder="my-link">
+                </div>
+                <div class="form-group">
+                    <label>Истекает</label>
+                    <input type="datetime-local" id="expires-at">
+                </div>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" onclick="createLink()">Создать ссылку</button>
+                <span id="create-msg" class="msg"></span>
+            </div>
+            <div id="create-result" class="result" style="display:none">
+                <span class="result-label">Короткая ссылка:</span>
+                <a id="result-url" href="#" target="_blank"></a>
+                <button class="btn btn-sm" onclick="copyResult()">Копировать</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-links" class="tab">
+        <div class="card">
+            <div class="card-header">
+                <h2>Мои ссылки</h2>
+                <input type="text" id="search" placeholder="поиск..." oninput="filterLinks()" style="width:200px">
+            </div>
+            <div id="links-list"><div class="empty">Нет созданных ссылок</div></div>
+        </div>
+    </div>
+
+    <div id="tab-analytics" class="tab">
+        <div class="card">
+            <h2>Аналитика</h2>
+            <div class="form-row">
+                <div class="form-group" style="flex:1">
+                    <label>Short code</label>
+                    <input type="text" id="analytics-code" placeholder="abc1234" onkeydown="if(event.key==='Enter')loadAnalytics()">
+                </div>
+                <div class="form-actions" style="align-self:flex-end">
+                    <button class="btn btn-primary" onclick="loadAnalytics()">Загрузить</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="analytics-data" style="display:none">
+            <div class="stats-row">
+                <div class="stat-card"><div class="stat-val" id="stat-total">0</div><div class="stat-lbl">Переходов</div></div>
+                <div class="stat-card"><div class="stat-val" id="stat-days">0</div><div class="stat-lbl">Активных дней</div></div>
+                <div class="stat-card"><div class="stat-val" id="stat-ua">0</div><div class="stat-lbl">Уникальных UA</div></div>
+            </div>
+            <div class="card">
+                <h3>По дням</h3>
+                <div id="chart-days" class="chart"></div>
+            </div>
+            <div class="card">
+                <h3>По User-Agent</h3>
+                <div id="chart-ua" class="chart"></div>
+            </div>
+            <div class="card">
+                <h3>Последние переходы</h3>
+                <table id="clicks-table">
+                    <thead><tr><th>Время</th><th>IP</th><th>User-Agent</th><th>Source</th></tr></thead>
+                    <tbody id="clicks-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+SELECT COUNT(*) FROM clicks WHERE link_id = $1;

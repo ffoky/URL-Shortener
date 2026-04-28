@@ -1,0 +1,10 @@
+http:
+  addr: ":8080"
+  gin_mode: "debug"
+
+database:
+  url: ""
+
+redis:
+  addr: "redis:6379"
+  password: ""
